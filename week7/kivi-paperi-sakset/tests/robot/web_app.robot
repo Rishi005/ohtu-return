@@ -36,29 +36,45 @@ Basic AI Plays A Move And Reports The Round
     Should Contain    ${round}    Tietokone valitsi: Paperi
     Get Text    .scoreboard .score:nth-of-type(3) strong    ==    1
 
-AI Reaches Five Wins And Ends The Game
+AI Game Continues At Three-Two And Ends At Four-Two
     Click    button[name="mode"][value="ai"]
-    @{winning_moves}=    Create List    k    p    s    k    p
-    FOR    ${move}    IN    @{winning_moves}
+    FOR    ${move}    IN    k    p    p    s    k
         Select Options By    select[name="first_move"]    value    ${move}
         Click    form.move-form button[type="submit"]
     END
+    Get Text    .scoreboard .score:first-child strong    ==    3
+    Get Text    .scoreboard .score:nth-of-type(3) strong    ==    2
+    Get Element Count    form.move-form    ==    1
+
+    Select Options By    select[name="first_move"]    value    p
+    Click    form.move-form button[type="submit"]
     Get Text    .round-result h3    ==    Peli päättyi!
-    Get Text    .final-result    ==    Tietokone voitti! Ottelu päättyi 5 voittoon.
-    Get Text    .scoreboard .score:first-child strong    ==    0
-    Get Text    .scoreboard .score:nth-of-type(3) strong    ==    5
+    Get Text    .final-result    ==    Sinä voitit! Ottelu päättyi, kun voittajalla oli vähintään 3 voittoa ja 2 voittoa enemmän kuin vastustajalla.
+    Get Text    .scoreboard .score:first-child strong    ==    4
+    Get Text    .scoreboard .score:nth-of-type(3) strong    ==    2
     Get Element Count    form.move-form    ==    0
 
-Game Ends When A Player Reaches Five Wins
+Player Game Ends At Three-One
     Click    button[name="mode"][value="pvp"]
-    FOR    ${index}    IN RANGE    5
+    FOR    ${index}    IN RANGE    2
         Select Options By    select[name="first_move"]    value    p
         Select Options By    select[name="second_move"]    value    k
         Click    form.move-form button[type="submit"]
     END
+    Select Options By    select[name="first_move"]    value    s
+    Select Options By    select[name="second_move"]    value    s
+    Click    form.move-form button[type="submit"]
+    Select Options By    select[name="first_move"]    value    k
+    Select Options By    select[name="second_move"]    value    p
+    Click    form.move-form button[type="submit"]
+    Get Element Count    form.move-form    ==    1
+    Select Options By    select[name="first_move"]    value    p
+    Select Options By    select[name="second_move"]    value    k
+    Click    form.move-form button[type="submit"]
     Get Text    .round-result h3    ==    Peli päättyi!
-    Get Text    .final-result    ==    Pelaaja 1 voitti! Ottelu päättyi 5 voittoon.
-    Get Text    .scoreboard .score:first-child strong    ==    5
+    Get Text    .final-result    ==    Pelaaja 1 voitti! Ottelu päättyi, kun voittajalla oli vähintään 3 voittoa ja 2 voittoa enemmän kuin vastustajalla.
+    Get Text    .scoreboard .score:first-child strong    ==    3
+    Get Text    .scoreboard .score:nth-of-type(3) strong    ==    1
     Get Element Count    form.move-form    ==    0
 
 Improved AI Retains Its Move History Between Rounds

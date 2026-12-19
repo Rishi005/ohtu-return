@@ -53,31 +53,65 @@ def test_player_round_updates_score_and_reports_tie_and_win(client):
 
 
 @pytest.mark.parametrize(
-    ("first_move", "second_move", "winner", "expected_scores"),
+    (
+        "winning_first_move",
+        "winning_second_move",
+        "losing_first_move",
+        "losing_second_move",
+        "winner",
+        "expected_scores",
+    ),
     [
-        ("p", "k", "Pelaaja 1 voitti!", ("5", "0")),
-        ("k", "p", "Pelaaja 2 voitti!", ("0", "5")),
+        ("p", "k", "k", "p", "Pelaaja 1 voitti!", ("3", "1")),
+        ("k", "p", "p", "k", "Pelaaja 2 voitti!", ("1", "3")),
     ],
 )
-def test_player_game_ends_at_five_wins_and_rejects_another_round(
-    client, first_move, second_move, winner, expected_scores
+def test_player_game_ends_with_three_wins_and_a_two_win_lead(
+    client,
+    winning_first_move,
+    winning_second_move,
+    losing_first_move,
+    losing_second_move,
+    winner,
+    expected_scores,
 ):
     client.post("/start", data={"mode": "pvp"})
 
-    for _ in range(4):
-        client.post("/round", data={"first_move": first_move, "second_move": second_move})
+    for _ in range(2):
+        client.post(
+            "/round",
+            data={
+                "first_move": winning_first_move,
+                "second_move": winning_second_move,
+            },
+        )
     for _ in range(3):
         client.post("/round", data={"first_move": "s", "second_move": "s"})
 
+    assert 'class="move-form"' in client.get("/").get_data(as_text=True)
+    client.post(
+        "/round",
+        data={"first_move": losing_first_move, "second_move": losing_second_move},
+    )
+    still_active_html = client.get("/").get_data(as_text=True)
+    assert 'class="move-form"' in still_active_html
+    assert "Peli päättyi!" not in still_active_html
+
     response = client.post(
         "/round",
-        data={"first_move": first_move, "second_move": second_move},
+        data={
+            "first_move": winning_first_move,
+            "second_move": winning_second_move,
+        },
         follow_redirects=True,
     )
     html = response.get_data(as_text=True)
 
     assert "Peli päättyi!" in html
-    assert f"{winner} Ottelu päättyi 5 voittoon." in html
+    assert (
+        f"{winner} Ottelu päättyi, kun voittajalla oli vähintään 3 voittoa "
+        "ja 2 voittoa enemmän kuin vastustajalla."
+    ) in html
     assert re.search(
         rf"<span>Pelaaja 1</span>\s*<strong>{expected_scores[0]}</strong>", html
     )
@@ -88,12 +122,87 @@ def test_player_game_ends_at_five_wins_and_rejects_another_round(
 
     rejected_response = client.post(
         "/round",
-        data={"first_move": first_move, "second_move": second_move},
+        data={
+            "first_move": winning_first_move,
+            "second_move": winning_second_move,
+        },
         follow_redirects=True,
     )
     rejected_html = rejected_response.get_data(as_text=True)
     assert "Peli on jo päättynyt." in rejected_html
-    assert f"{winner} Ottelu päättyi 5 voittoon." in rejected_html
+    assert (
+        f"{winner} Ottelu päättyi, kun voittajalla oli vähintään 3 voittoa "
+        "ja 2 voittoa enemmän kuin vastustajalla."
+    ) in rejected_html
+
+
+@pytest.mark.parametrize(
+    (
+        "winning_first_move",
+        "winning_second_move",
+        "losing_first_move",
+        "losing_second_move",
+        "expected_scores_at_three_two",
+        "expected_final_scores",
+    ),
+    [
+        ("p", "k", "k", "p", ("3", "2"), ("4", "2")),
+        ("k", "p", "p", "k", ("2", "3"), ("2", "4")),
+    ],
+)
+def test_player_game_continues_at_three_two_until_lead_reaches_two(
+    client,
+    winning_first_move,
+    winning_second_move,
+    losing_first_move,
+    losing_second_move,
+    expected_scores_at_three_two,
+    expected_final_scores,
+):
+    client.post("/start", data={"mode": "pvp"})
+    for first_move, second_move in [
+        (winning_first_move, winning_second_move),
+        (losing_first_move, losing_second_move),
+        (winning_first_move, winning_second_move),
+        (losing_first_move, losing_second_move),
+        (winning_first_move, winning_second_move),
+    ]:
+        client.post(
+            "/round",
+            data={"first_move": first_move, "second_move": second_move},
+        )
+
+    html_at_three_two = client.get("/").get_data(as_text=True)
+    assert "Peli päättyi!" not in html_at_three_two
+    assert 'class="move-form"' in html_at_three_two
+    assert re.search(
+        rf"<span>Pelaaja 1</span>\s*<strong>{expected_scores_at_three_two[0]}</strong>",
+        html_at_three_two,
+    )
+    assert re.search(
+        rf"<span>Pelaaja 2</span>\s*<strong>{expected_scores_at_three_two[1]}</strong>",
+        html_at_three_two,
+    )
+
+    response = client.post(
+        "/round",
+        data={
+            "first_move": winning_first_move,
+            "second_move": winning_second_move,
+        },
+        follow_redirects=True,
+    )
+    html_at_four_two = response.get_data(as_text=True)
+    assert "Peli päättyi!" in html_at_four_two
+    assert 'class="move-form"' not in html_at_four_two
+    assert re.search(
+        rf"<span>Pelaaja 1</span>\s*<strong>{expected_final_scores[0]}</strong>",
+        html_at_four_two,
+    )
+    assert re.search(
+        rf"<span>Pelaaja 2</span>\s*<strong>{expected_final_scores[1]}</strong>",
+        html_at_four_two,
+    )
 
 
 def test_basic_ai_uses_existing_move_cycle_and_scores_round(client):
