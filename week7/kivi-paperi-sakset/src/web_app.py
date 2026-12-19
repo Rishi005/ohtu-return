@@ -38,6 +38,7 @@ def create_app(test_config=None):
             game=session.get("game"),
             mode_names=MODE_NAMES,
             move_names=MOVE_NAMES,
+            wins_to_finish=Tuomari.VOITTOON_TARVITTAVAT_PISTEET,
         )
 
     @app.post("/start")
@@ -52,6 +53,7 @@ def create_app(test_config=None):
             "scores": {"first": 0, "second": 0, "ties": 0},
             "ai_turns": 0,
             "history": [],
+            "game_over": False,
         }
         return redirect(url_for("index"))
 
@@ -61,6 +63,17 @@ def create_app(test_config=None):
         if not isinstance(game, dict) or game.get("mode") not in MODE_NAMES:
             session.pop("game", None)
             flash("Aloita uusi peli ennen siirtojen tekemistä.", "error")
+            return redirect(url_for("index"))
+
+        scores = game["scores"]
+        judge = Tuomari()
+        judge.ekan_pisteet = scores["first"]
+        judge.tokan_pisteet = scores["second"]
+        judge.tasapelit = scores["ties"]
+        if game.get("game_over") or judge.onko_peli_paattynyt():
+            game["game_over"] = True
+            session["game"] = game
+            flash("Peli on jo päättynyt. Aloita uusi peli.", "error")
             return redirect(url_for("index"))
 
         first_move = request.form.get("first_move")
@@ -84,11 +97,6 @@ def create_app(test_config=None):
                 ai.aseta_siirto(previous_move)
             second_move = ai.anna_siirto()
 
-        scores = game["scores"]
-        judge = Tuomari()
-        judge.ekan_pisteet = scores["first"]
-        judge.tokan_pisteet = scores["second"]
-        judge.tasapelit = scores["ties"]
         judge.kirjaa_siirto(first_move, second_move)
 
         if judge.tasapelit > scores["ties"]:
@@ -110,6 +118,7 @@ def create_app(test_config=None):
                 "second_move": MOVE_NAMES[second_move],
                 "outcome": outcome,
             },
+            "game_over": judge.onko_peli_paattynyt(),
         }
 
         if game["mode"] == "ai":

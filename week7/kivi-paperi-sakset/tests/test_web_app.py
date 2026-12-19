@@ -52,6 +52,50 @@ def test_player_round_updates_score_and_reports_tie_and_win(client):
     assert re.search(r"<span>Pelaaja 2</span>\s*<strong>0</strong>", html)
 
 
+@pytest.mark.parametrize(
+    ("first_move", "second_move", "winner", "expected_scores"),
+    [
+        ("p", "k", "Pelaaja 1 voitti!", ("5", "0")),
+        ("k", "p", "Pelaaja 2 voitti!", ("0", "5")),
+    ],
+)
+def test_player_game_ends_at_five_wins_and_rejects_another_round(
+    client, first_move, second_move, winner, expected_scores
+):
+    client.post("/start", data={"mode": "pvp"})
+
+    for _ in range(4):
+        client.post("/round", data={"first_move": first_move, "second_move": second_move})
+    for _ in range(3):
+        client.post("/round", data={"first_move": "s", "second_move": "s"})
+
+    response = client.post(
+        "/round",
+        data={"first_move": first_move, "second_move": second_move},
+        follow_redirects=True,
+    )
+    html = response.get_data(as_text=True)
+
+    assert "Peli päättyi!" in html
+    assert f"{winner} Ottelu päättyi 5 voittoon." in html
+    assert re.search(
+        rf"<span>Pelaaja 1</span>\s*<strong>{expected_scores[0]}</strong>", html
+    )
+    assert re.search(
+        rf"<span>Pelaaja 2</span>\s*<strong>{expected_scores[1]}</strong>", html
+    )
+    assert 'class="move-form"' not in html
+
+    rejected_response = client.post(
+        "/round",
+        data={"first_move": first_move, "second_move": second_move},
+        follow_redirects=True,
+    )
+    rejected_html = rejected_response.get_data(as_text=True)
+    assert "Peli on jo päättynyt." in rejected_html
+    assert f"{winner} Ottelu päättyi 5 voittoon." in rejected_html
+
+
 def test_basic_ai_uses_existing_move_cycle_and_scores_round(client):
     client.post("/start", data={"mode": "ai"})
 

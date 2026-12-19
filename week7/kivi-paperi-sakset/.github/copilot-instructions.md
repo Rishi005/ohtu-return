@@ -42,14 +42,25 @@ uv run pytest -q tests/test_web_app.py
 uv run pytest -q tests/test_web_app.py::test_basic_ai_uses_existing_move_cycle_and_scores_round
 ```
 
+The Robot Framework browser suite starts and stops the Flask server itself. Initialize Browser's Playwright support once after installing dependencies, then run the suite or one test:
+
+```bash
+uv run rfbrowser init
+uv run robot --variable HEADLESS:true tests/robot
+uv run robot --variable HEADLESS:true tests/robot/web_app.robot
+uv run robot --variable HEADLESS:true --test "Player Game Reports Ties And Updates The Score" tests/robot/web_app.robot
+```
+
 ## Architecture
 
 - `src/index.py` is the CLI entry point. It prints the Finnish menu, reads one line, and passes the final character (`a`, `b`, or `c`) to `create_game`.
 - `src/web_app.py` is the Flask entry point. Its routes collect a round, call the shared scorekeeper and AI classes, and store compact per-browser game state in Flask's signed session cookie. It does not use the blocking CLI game loop.
 - `src/templates/index.html` and `src/static/style.css` render the browser interface. A player-versus-player round collects both moves; AI modes collect the human move and generate the computer's move.
+- `tests/robot/web_app.robot` starts the Flask server and tests the UI in a Chromium browser through Robot Framework Browser.
 - `src/game_factory.py` is the composition/factory boundary. It maps `a` to two-human-player mode, `b` to a cycling AI, and `c` to the memory-based AI.
 - `src/kivi_paperi_sakset.py` contains `KiviPaperiSakset`, the shared game loop. Subclasses implement `_toisen_siirto()`, and `_update()` can observe the valid first-player move after each round.
 - `src/tuomari.py` owns score and tie state and determines winners using the rock/paper/scissors rules.
+- A game ends as soon as either side reaches five wins; ties do not increase the win count.
 - `src/tekoaly.py` implements the repeating cycle `k`, `p`, `s`.
 - `src/tekoaly_parannettu.py` stores a bounded move-history window and predicts the next move from occurrences of the most recently observed move. The web app restores its AI instance from the move history held in the browser session.
 

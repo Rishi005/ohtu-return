@@ -47,40 +47,45 @@
 
           {% if game.last_round %}
             <section class="round-result" aria-live="polite">
-              <h3>{{ game.last_round.outcome }}</h3>
+              <h3>{{ "Peli päättyi!" if game.game_over else game.last_round.outcome }}</h3>
+              {% if game.game_over %}
+                <p class="final-result">{{ game.last_round.outcome }} Ottelu päättyi {{ wins_to_finish }} voittoon.</p>
+              {% endif %}
               <p>{{ "Sinä" if is_ai else "Pelaaja 1" }}: {{ game.last_round.first_move }}
                 <span aria-hidden="true">·</span>
                 {{ "Tietokone valitsi" if is_ai else "Pelaaja 2" }}: {{ game.last_round.second_move }}</p>
             </section>
           {% endif %}
 
-          <form action="{{ url_for('play_round') }}" method="post" class="move-form">
-            <h3>Valitse siirto</h3>
-            <div class="move-fields">
-              <label>
-                {{ "Sinun siirtosi" if is_ai else "Pelaaja 1:n siirto" }}
-                <select name="first_move" required>
-                  {% for code, name in move_names.items() %}
-                    <option value="{{ code }}">{{ name }}</option>
-                  {% endfor %}
-                </select>
-              </label>
-
-              {% if not is_ai %}
+          {% if not game.game_over %}
+            <form action="{{ url_for('play_round') }}" method="post" class="move-form">
+              <h3>Valitse siirto</h3>
+              <div class="move-fields">
                 <label>
-                  Pelaaja 2:n siirto
-                  <select name="second_move" required>
+                  {{ "Sinun siirtosi" if is_ai else "Pelaaja 1:n siirto" }}
+                  <select name="first_move" required>
                     {% for code, name in move_names.items() %}
                       <option value="{{ code }}">{{ name }}</option>
                     {% endfor %}
                   </select>
                 </label>
-              {% else %}
-                <p class="computer-note">Tietokone valitsee oman siirtonsa.</p>
-              {% endif %}
-            </div>
-            <button class="button button-primary" type="submit">Pelaa kierros</button>
-          </form>
+
+                {% if not is_ai %}
+                  <label>
+                    Pelaaja 2:n siirto
+                    <select name="second_move" required>
+                      {% for code, name in move_names.items() %}
+                        <option value="{{ code }}">{{ name }}</option>
+                      {% endfor %}
+                    </select>
+                  </label>
+                {% else %}
+                  <p class="computer-note">Tietokone valitsee oman siirtonsa.</p>
+                {% endif %}
+              </div>
+              <button class="button button-primary" type="submit">Pelaa kierros</button>
+            </form>
+          {% endif %}
         </section>
       {% else %}
         <section class="game-panel" aria-labelledby="mode-title">
