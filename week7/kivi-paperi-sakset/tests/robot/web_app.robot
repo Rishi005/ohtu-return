@@ -36,6 +36,19 @@ Basic AI Plays A Move And Reports The Round
     Should Contain    ${round}    Tietokone valitsi: Paperi
     Get Text    .scoreboard .score:nth-of-type(3) strong    ==    1
 
+AI Reaches Five Wins And Ends The Game
+    Click    button[name="mode"][value="ai"]
+    @{winning_moves}=    Create List    k    p    s    k    p
+    FOR    ${move}    IN    @{winning_moves}
+        Select Options By    select[name="first_move"]    value    ${move}
+        Click    form.move-form button[type="submit"]
+    END
+    Get Text    .round-result h3    ==    Peli päättyi!
+    Get Text    .final-result    ==    Tietokone voitti! Ottelu päättyi 5 voittoon.
+    Get Text    .scoreboard .score:first-child strong    ==    0
+    Get Text    .scoreboard .score:nth-of-type(3) strong    ==    5
+    Get Element Count    form.move-form    ==    0
+
 Game Ends When A Player Reaches Five Wins
     Click    button[name="mode"][value="pvp"]
     FOR    ${index}    IN RANGE    5
