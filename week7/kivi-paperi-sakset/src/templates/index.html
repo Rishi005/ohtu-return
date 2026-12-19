@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kivi, paperi, sakset</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body>
+    <main class="page">
+      <header class="page-header">
+        <p class="eyebrow">Klassinen peli</p>
+        <h1>Kivi, paperi, sakset</h1>
+      </header>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <p class="notice notice-{{ category }}" role="alert">{{ message }}</p>
+        {% endfor %}
+      {% endwith %}
+
+      {% if game and game.mode in mode_names %}
+        {% set is_ai = game.mode != "pvp" %}
+        <section class="game-panel" aria-labelledby="game-title">
+          <div class="game-heading">
+            <div>
+              <p class="eyebrow">Pelimuoto</p>
+              <h2 id="game-title">{{ mode_names[game.mode] }}</h2>
+            </div>
+            <form action="{{ url_for('reset_game') }}" method="post">
+              <button class="button button-secondary" type="submit">Aloita uusi peli</button>
+            </form>
+          </div>
+
+          <section class="scoreboard" aria-label="Pelitilanne">
+            <div class="score">
+              <span>{{ "Sinä" if is_ai else "Pelaaja 1" }}</span>
+              <strong>{{ game.scores.first }}</strong>
+            </div>
+            <div class="score-separator" aria-hidden="true">–</div>
+            <div class="score">
+              <span>{{ "Tietokone" if is_ai else "Pelaaja 2" }}</span>
+              <strong>{{ game.scores.second }}</strong>
+            </div>
+            <div class="ties">Tasapelit <strong>{{ game.scores.ties }}</strong></div>
+          </section>
+
+          {% if game.last_round %}
+            <section class="round-result" aria-live="polite">
+              <h3>{{ game.last_round.outcome }}</h3>
+              <p>{{ "Sinä" if is_ai else "Pelaaja 1" }}: {{ game.last_round.first_move }}
+                <span aria-hidden="true">·</span>
+                {{ "Tietokone valitsi" if is_ai else "Pelaaja 2" }}: {{ game.last_round.second_move }}</p>
+            </section>
+          {% endif %}
+
+          <form action="{{ url_for('play_round') }}" method="post" class="move-form">
+            <h3>Valitse siirto</h3>
+            <div class="move-fields">
+              <label>
+                {{ "Sinun siirtosi" if is_ai else "Pelaaja 1:n siirto" }}
+                <select name="first_move" required>
+                  {% for code, name in move_names.items() %}
+                    <option value="{{ code }}">{{ name }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+
+              {% if not is_ai %}
+                <label>
+                  Pelaaja 2:n siirto
+                  <select name="second_move" required>
+                    {% for code, name in move_names.items() %}
+                      <option value="{{ code }}">{{ name }}</option>
+                    {% endfor %}
+                  </select>
+                </label>
+              {% else %}
+                <p class="computer-note">Tietokone valitsee oman siirtonsa.</p>
+              {% endif %}
+            </div>
+            <button class="button button-primary" type="submit">Pelaa kierros</button>
+          </form>
+        </section>
+      {% else %}
+        <section class="game-panel" aria-labelledby="mode-title">
+          <h2 id="mode-title">Valitse pelimuoto</h2>
+          <p class="intro">Pelaa ystävää tai tekoälyä vastaan.</p>
+          <form action="{{ url_for('start_game') }}" method="post" class="mode-list">
+            <button class="button button-primary" type="submit" name="mode" value="pvp">
+              Kaksi pelaajaa
+            </button>
+            <button class="button button-primary" type="submit" name="mode" value="ai">
+              Tekoäly
+            </button>
+            <button class="button button-primary" type="submit" name="mode" value="improved">
+              Parannettu tekoäly
+            </button>
+          </form>
+        </section>
+      {% endif %}
+    </main>
+  </body>
+</html>
