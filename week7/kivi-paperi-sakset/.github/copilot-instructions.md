@@ -60,7 +60,7 @@ uv run robot --variable HEADLESS:true --test "Player Game Reports Ties And Updat
 - `src/game_factory.py` is the composition/factory boundary. It maps `a` to two-human-player mode, `b` to a cycling AI, and `c` to the memory-based AI.
 - `src/kivi_paperi_sakset.py` contains `KiviPaperiSakset`, the shared game loop. Subclasses implement `_toisen_siirto()`, and `_update()` can observe the valid first-player move after each round.
 - `src/tuomari.py` owns score and tie state and determines winners using the rock/paper/scissors rules.
-- A game ends as soon as either side reaches five wins; ties do not increase the win count.
+- A game ends when either side has at least three wins and leads by at least two; ties do not increase the win count.
 - `src/tekoaly.py` implements the repeating cycle `k`, `p`, `s`.
 - `src/tekoaly_parannettu.py` stores a bounded move-history window and predicts the next move from occurrences of the most recently observed move. The web app restores its AI instance from the move history held in the browser session.
 

@@ -39,6 +39,7 @@ def create_app(test_config=None):
             mode_names=MODE_NAMES,
             move_names=MOVE_NAMES,
             wins_to_finish=Tuomari.VOITTOON_TARVITTAVAT_PISTEET,
+            win_lead=Tuomari.VOITTOJOHTO,
         )
 
     @app.post("/start")

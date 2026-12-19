@@ -49,7 +49,7 @@
             <section class="round-result" aria-live="polite">
               <h3>{{ "Peli päättyi!" if game.game_over else game.last_round.outcome }}</h3>
               {% if game.game_over %}
-                <p class="final-result">{{ game.last_round.outcome }} Ottelu päättyi {{ wins_to_finish }} voittoon.</p>
+                <p class="final-result">{{ game.last_round.outcome }} Ottelu päättyi, kun voittajalla oli vähintään {{ wins_to_finish }} voittoa ja {{ win_lead }} voittoa enemmän kuin vastustajalla.</p>
               {% endif %}
               <p>{{ "Sinä" if is_ai else "Pelaaja 1" }}: {{ game.last_round.first_move }}
                 <span aria-hidden="true">·</span>
