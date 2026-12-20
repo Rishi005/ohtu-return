@@ -1,0 +1,11 @@
+- main [ref=f3e2]:
+  - generic [ref=f3e3]:
+    - paragraph [ref=f3e4]: Klassinen peli
+    - heading "Kivi, paperi, sakset" [level=1] [ref=f3e5]
+  - region "Valitse pelimuoto" [ref=f3e6]:
+    - heading "Valitse pelimuoto" [level=2] [ref=f3e7]
+    - paragraph [ref=f3e8]: Pelaa ystävää tai tekoälyä vastaan.
+    - generic [ref=f3e9]:
+      - button "Kaksi pelaajaa" [ref=f3e10] [cursor=pointer]
+      - button "Tekoäly" [ref=f3e11] [cursor=pointer]
+      - button "Parannettu tekoäly" [ref=f3e12] [cursor=pointer]
