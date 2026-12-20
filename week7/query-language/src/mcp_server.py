@@ -32,6 +32,15 @@ def team_players(team: str) -> list[str]:
 @mcp.tool()
 def query_players(query: str) -> list[str]:
     """Return NHL 2024-25 players matching a query-language expression.
+    Syntax:
+     condition := "team = TEAM" | ATTRIBUTE ">=" INTEGER | ATTRIBUTE "<" INTEGER
+     expression := condition | "not" expression | expression "and" expression
+                 | expression "or" expression | "(" expression ")"
+   Use `and`, `or`, `not`, and parentheses to combine conditions; `not` binds
+   tightest, then `and`, then `or`. Numeric attributes include `goals`,
+   `assists`, and `points`. For example:
+   `team = NYR and goals >= 10 and goals < 20`.
+
     """
     return [str(player) for player in stats.matches(parse(query))]
 
